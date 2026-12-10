@@ -4,6 +4,7 @@
  */
 #include "kfc_cpu.h"
 #include "kfc_cpu_state.h"
+#include "kfc_hooks.h"
 #include "kfc_jit_arm64.h"
 
 #include <math.h>
@@ -11,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define TEST_RAM_SIZE (2u * 1024u * 1024u)
+#define TEST_RAM_SIZE (4u * 1024u * 1024u)
 #define CODE_BASE     0x00010000u
 #define DATA_BASE     0x00080000u
 #define STACK_TOP     0x001F0000u
@@ -1543,6 +1544,91 @@ static void test_pass4b_x87_stack_cache(void)
     }
 }
 
+static void test_intro_skip_hook(const char *mode)
+{
+    /* Exact 19-byte retail boot GoToScreen sequence at 0x001A1471..0x001A1483:
+     *   0x001A1471: 8B 15 A4 D7 38 00   mov  edx, [0x0038D7A4]
+     *   0x001A1477: 6A 04               push 4
+     *   0x001A1479: 68 38 BA 2E 00      push 0x002EBA38   ("devmicrosoft.fes")
+     *   0x001A147E: 52                  push edx
+     *   0x001A147F: E8 4C 58 FA FF      call 0x00146CD0   (Frontend::GoToScreen)
+     *   0x001A1484: C3                  ret
+     * And a tiny callee stub at 0x00146CD0:
+     *   mov eax, [esp+8]                (screen_name arg: 8B 44 24 08)
+     *   mov ecx, [esp+12]               (port arg:        8B 4C 24 0C)
+     *   ret 12                          (C2 0C 00)
+     */
+    static const uint8_t retail_seq[20] = {
+        0x8B, 0x15, 0xA4, 0xD7, 0x38, 0x00,
+        0x6A, 0x04,
+        0x68, 0x38, 0xBA, 0x2E, 0x00,
+        0x52,
+        0xE8, 0x4C, 0x58, 0xFA, 0xFF,
+        0xC3
+    };
+    static const uint8_t callee_stub[11] = {
+        0x8B, 0x44, 0x24, 0x08,
+        0x8B, 0x4C, 0x24, 0x0C,
+        0xC2, 0x0C, 0x00
+    };
+    const uint32_t frontend_ptr = 0x00084000u;
+
+    /* 1. Default ON (env unset): swaps "devmicrosoft.fes" -> "mainmenu.fes" */
+    unsetenv("RECOMP_KFC_SKIP_INTRO");
+    memset(s_ram + 0x001A1470u, 0, 0x20u);
+    memcpy(s_ram + 0x001A1471u, retail_seq, sizeof retail_seq);
+    memcpy(s_ram + 0x00146CD0u, callee_stub, sizeof callee_stub);
+    memcpy(s_ram + 0x0038D7A4u, &frontend_ptr, 4);
+    strcpy((char *)(s_ram + 0x002EBA38u), "devmicrosoft.fes");
+    strcpy((char *)(s_ram + 0x002EC30Cu), "mainmenu.fes");
+
+    setenv("RECOMP_CPU_MODE", mode, 1);
+    kfc_cpu_set_test_env(s_ram, CODE_BASE, 0x001B0000u,
+                         test_mmio_rd, test_mmio_wr, test_thunk);
+    CHECK(kfc_cpu_init(), "intro_skip: kfc_cpu_init failed");
+    kfc_hooks_init(1);
+    CHECK(kfc_hooks_is_hooked_va(0x001A147Fu), "intro_skip: VA 0x001A147F should be hooked by default");
+
+    g_eax = g_ecx = g_edx = 0;
+    g_esp = STACK_TOP;
+    g_eflags = 0x202u;
+    kfc_cpu_run_function(0x001A1471u);
+    s_tests++;
+    CHECK(g_eax == 0x002EC30Cu, "intro_skip: GoToScreen arg should be swapped to mainmenu.fes (0x002EC30C)");
+    CHECK(g_ecx == 4u, "intro_skip: port arg should stay 4 (unbound)");
+    CHECK(g_esp == STACK_TOP, "intro_skip: stack balanced");
+    kfc_hooks_init(0);
+    kfc_cpu_shutdown();
+
+    /* 2. Explicit opt-out (RECOMP_KFC_SKIP_INTRO=0): keeps "devmicrosoft.fes" */
+    setenv("RECOMP_KFC_SKIP_INTRO", "0", 1);
+    kfc_cpu_set_test_env(s_ram, CODE_BASE, 0x001B0000u,
+                         test_mmio_rd, test_mmio_wr, test_thunk);
+    CHECK(kfc_cpu_init(), "intro_skip(off): kfc_cpu_init failed");
+    kfc_hooks_init(1);
+    CHECK(!kfc_hooks_is_hooked_va(0x001A147Fu), "intro_skip(off): hook must stay unarmed");
+    g_eax = g_ecx = g_edx = 0;
+    g_esp = STACK_TOP;
+    g_eflags = 0x202u;
+    kfc_cpu_run_function(0x001A1471u);
+    s_tests++;
+    CHECK(g_eax == 0x002EBA38u, "intro_skip(off): GoToScreen arg must stay devmicrosoft.fes");
+    kfc_hooks_init(0);
+    kfc_cpu_shutdown();
+
+    /* 3. Signature mismatch: hook must refuse to arm */
+    unsetenv("RECOMP_KFC_SKIP_INTRO");
+    s_ram[0x001A1471u] = 0x90u;
+    kfc_cpu_set_test_env(s_ram, CODE_BASE, 0x001B0000u,
+                         test_mmio_rd, test_mmio_wr, test_thunk);
+    CHECK(kfc_cpu_init(), "intro_skip(bad sig): kfc_cpu_init failed");
+    kfc_hooks_init(1);
+    s_tests++;
+    CHECK(!kfc_hooks_is_hooked_va(0x001A147Fu), "intro_skip(bad sig): hook must not arm on mismatch");
+    kfc_hooks_init(0);
+    kfc_cpu_shutdown();
+}
+
 static void run_all_tests(const char *mode)
 {
     KfcCpuMode expected = (strcmp(mode, "jit") == 0) ? KFC_CPU_MODE_JIT : KFC_CPU_MODE_INTERP;
@@ -1579,6 +1665,7 @@ static void run_all_tests(const char *mode)
     test_pass4b_xmm_reg_cache();
     test_pass4b_x87_stack_cache();
     kfc_cpu_shutdown();
+    test_intro_skip_hook(mode);
 }
 
 int main(int argc, char **argv)

@@ -16,6 +16,17 @@
  *   2. Native Switch Controller Support screen tracking:
  *      - At 0x0014E660 and 0x0014E7C2 (immediately after reading SCREEN_TYPE
  *        into EAX), notifies kfc_nx_controller_screen(eax).
+ *
+ *   3. Boot intro movie auto-skip (RECOMP_KFC_SKIP_INTRO=1, default ON):
+ *      - At 0x001A147F (the single boot-time call to Frontend::GoToScreen
+ *        sub_00146CD0 with "devmicrosoft.fes" at 0x002EBA38), swaps the screen
+ *        string argument on the guest stack to the game's own "mainmenu.fes"
+ *        constant at 0x002EC30C (SCREEN_TYPE_ROOT_MENU = 0, which resets all 4
+ *        controller masks to active). Zero WMV intro files are ever opened on
+ *        boot, landing straight on the Main Menu while leaving all in-game
+ *        cutscenes, Special Features videos, and idle attract mode untouched.
+ *        Set RECOMP_KFC_SKIP_INTRO=0 in kfc-gpu.env to restore the original
+ *        boot intro sequence.
  */
 #include "kfc_hooks.h"
 
@@ -30,6 +41,7 @@ extern void kfc_nx_controller_screen(unsigned type);
 static int s_hooks_armed;
 static int s_progressive;
 static int s_ctrl_hooks;
+static int s_skip_intro;
 
 /* Exact instruction VAs verified in the retail XBE (see patches/apply.py and
  * tools/prepare-nx.py). */
@@ -39,6 +51,10 @@ enum {
     VA_PROGRESSIVE_RESET_CALL = 0x000C6ED3u, /* call sub_002B9590 (D3DDevice_Reset) */
     VA_CHAR_SELECT_1          = 0x0014E660u, /* after mov eax, [ebp+4] at 0x0014E65D */
     VA_CHAR_SELECT_2          = 0x0014E7C2u, /* after mov eax, [ebx+4] at 0x0014E7BF */
+    VA_BOOT_SCREEN_SEQ        = 0x001A1471u, /* mov edx,[0x38D7A4]; push 4; push 0x2EBA38; push edx; call 0x146CD0 */
+    VA_BOOT_SCREEN_CALL       = 0x001A147Fu, /* call sub_00146CD0 (Frontend::GoToScreen) */
+    VA_STR_DEVMICROSOFT_FES   = 0x002EBA38u, /* "devmicrosoft.fes" in .rdata */
+    VA_STR_MAINMENU_FES       = 0x002EC30Cu, /* "mainmenu.fes" in .rdata */
 };
 
 static uint32_t s_field_off_va;
@@ -60,6 +76,7 @@ void kfc_hooks_init(int verified_retail_kfc)
     s_hooks_armed = 0;
     s_progressive = 0;
     s_ctrl_hooks = 0;
+    s_skip_intro = 0;
     s_field_off_va = 0;
     if (!verified_retail_kfc || !g_xbox_mem_offset)
         return;
@@ -71,6 +88,28 @@ void kfc_hooks_init(int verified_retail_kfc)
     if (memcmp(base + VA_CHAR_SELECT_1, cmp_eax_6, 3) == 0 &&
         memcmp(base + VA_CHAR_SELECT_2, cmp_eax_6, 3) == 0) {
         s_ctrl_hooks = 1;
+    }
+
+    /* Validate boot-to-main-menu hook atomically (default ON unless
+     * RECOMP_KFC_SKIP_INTRO=0). Exact 19-byte retail sequence at 0x001A1471:
+     *   mov edx, [0x0038D7A4]; push 4; push 0x002EBA38; push edx; call 0x00146CD0
+     * plus exact .rdata strings "devmicrosoft.fes" and "mainmenu.fes". */
+    const char *skip_env = getenv("RECOMP_KFC_SKIP_INTRO");
+    if (!skip_env || *skip_env != '0') {
+        static const uint8_t boot_screen_sig[19] = {
+            0x8B, 0x15, 0xA4, 0xD7, 0x38, 0x00,
+            0x6A, 0x04,
+            0x68, 0x38, 0xBA, 0x2E, 0x00,
+            0x52,
+            0xE8, 0x4C, 0x58, 0xFA, 0xFF
+        };
+        if (memcmp(base + VA_BOOT_SCREEN_SEQ, boot_screen_sig, sizeof boot_screen_sig) == 0 &&
+            memcmp(base + VA_STR_DEVMICROSOFT_FES, "devmicrosoft.fes", 17) == 0 &&
+            memcmp(base + VA_STR_MAINMENU_FES, "mainmenu.fes", 13) == 0) {
+            s_skip_intro = 1;
+        } else {
+            fprintf(stderr, "[KFC-HOOKS] WARNING: intro-skip hook signature mismatch; keeping normal boot sequence\n");
+        }
     }
 
     /* Validate ALL progressive hook sites atomically before arming progressive mode */
@@ -97,9 +136,9 @@ void kfc_hooks_init(int verified_retail_kfc)
         }
     }
 
-    s_hooks_armed = (s_ctrl_hooks || s_progressive);
-    fprintf(stderr, "[KFC-HOOKS] retail KFC hooks armed (ctrl=%d, progressive=%d, field_off=0x%08X)\n",
-            s_ctrl_hooks, s_progressive, s_field_off_va);
+    s_hooks_armed = (s_ctrl_hooks || s_progressive || s_skip_intro);
+    fprintf(stderr, "[KFC-HOOKS] retail KFC hooks armed (ctrl=%d, progressive=%d, skip_intro=%d, field_off=0x%08X)\n",
+            s_ctrl_hooks, s_progressive, s_skip_intro, s_field_off_va);
 }
 
 int kfc_hooks_is_hooked_va(uint32_t va)
@@ -107,6 +146,8 @@ int kfc_hooks_is_hooked_va(uint32_t va)
     if (!s_hooks_armed)
         return 0;
     if (s_ctrl_hooks && (va == VA_CHAR_SELECT_1 || va == VA_CHAR_SELECT_2))
+        return 1;
+    if (s_skip_intro && va == VA_BOOT_SCREEN_CALL)
         return 1;
     if (s_progressive && (va == VA_PROGRESSIVE_HEIGHT ||
                           va == VA_PROGRESSIVE_FIELD_FLAG ||
@@ -128,6 +169,16 @@ int kfc_hooks_before_insn(KfcCpuCtx *ctx)
         return 0;
     }
 #endif
+
+    if (s_skip_intro && va == VA_BOOT_SCREEN_CALL) {
+        uint32_t esp = ctx->gpr[X86_ESP];
+        if (esp >= 0x00010000u && esp <= 0x03FFFFE0u &&
+            rd32(esp + 4u) == VA_STR_DEVMICROSOFT_FES) {
+            wr32(esp + 4u, VA_STR_MAINMENU_FES);
+            fprintf(stderr, "[KFC-HOOKS] skipping boot intro sequence -> mainmenu.fes\n");
+        }
+        return 0;
+    }
 
     if (s_progressive && va == VA_PROGRESSIVE_HEIGHT) {
         /* Update BackBufferHeight before fild [esi+0x24] converts it to float. */
