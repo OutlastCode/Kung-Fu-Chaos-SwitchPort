@@ -53,7 +53,7 @@ No PC tool or extraction script is required — just drop your `.iso` onto the S
    sdmc:/switch/kungfuchaos/game/your-disc.iso   (or extracted files)
    ```
 4. On your Switch, **hold `R`** while opening any installed game from the HOME Menu and keep holding `R` through user selection until the Homebrew Menu opens (**title takeover / full RAM mode**). Launch **Kung Fu Chaos**.
-   - A forwarder can also target `/switch/kungfuchaos/kfc.nro` in application mode.
+   - **Using a HOME Menu forwarder (e.g., Sphaira):** target `/switch/kungfuchaos/kfc.nro` in **application mode** with a **39-bit address space** (required for the port’s 4 GiB Xbox guest virtual address reservation and 32 MiB ARM64 JIT `CodeMemory`; 36-bit forwarders will fail to map guest memory).
 5. On first launch with an `.iso`, let the on-Switch importer verify and extract the disc files automatically — the game launches right after.
    - If import is interrupted, leave the `.iso` in place and relaunch to resume.
    - Once the game has launched successfully, you can remove the `.iso` to reclaim SD space and keep `game/imported/`.

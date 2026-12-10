@@ -25,7 +25,9 @@ FRESH INSTALL
    finish. The game then opens automatically. Later launches use game/imported/.
    After a successful launch you may move the ISO off the card. Keep imported/.
    After an interrupted import, leave the ISO in place and launch again.
-   A forwarder can target /switch/kungfuchaos/kfc.nro in application mode.
+   A HOME Menu forwarder (such as Sphaira) can target /switch/kungfuchaos/kfc.nro
+   in application mode — be sure to select a 39-bit address space (required for
+   the 4 GiB Xbox guest address reservation and ARM64 JIT CodeMemory).
 
 SUPPORTED COPY
 Original Xbox Kung Fu Chaos, tested USA/Asia retail dump (English, French,

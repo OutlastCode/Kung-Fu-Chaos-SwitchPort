@@ -279,5 +279,7 @@ if(NINTENDO_SWITCH)
     target_link_libraries(${PROJECT_NAME} PRIVATE EGL glapi drm_nouveau nx m stdc++)
     nx_generate_nacp(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/kfc_recomp.nacp"
         NAME "Kung Fu Chaos" AUTHOR "OutlastCode" VERSION "${KFC_NX_VERSION}")
-    nx_create_nro(${PROJECT_NAME} NACP "${CMAKE_CURRENT_BINARY_DIR}/kfc_recomp.nacp")
+    nx_create_nro(${PROJECT_NAME}
+        NACP "${CMAKE_CURRENT_BINARY_DIR}/kfc_recomp.nacp"
+        ICON "${CMAKE_CURRENT_SOURCE_DIR}/switch/icon.jpg")
 endif()
