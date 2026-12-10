@@ -1,0 +1,82 @@
+KUNG FU CHAOS FOR NINTENDO SWITCH | 0.6.3 (Game-Code-Free Public Release)
+Unofficial port of the original Xbox game. Bring your own retail disc dump.
+Contains zero proprietary game code — executes your own retail default.xbe on Switch.
+
+FRESH INSTALL
+1. Unzip this kit. No computer-side program is required.
+2. Put ONE uncompressed ISO or XISO from the supported retail disc into
+   switch/kungfuchaos/game/. The filename can be anything ending in .iso
+   or .xiso. If you already extracted your disc, copy all its contents
+   there instead, with default.xbe directly inside game/.
+   An ISO install needs room for the image plus about 3.5 GB of extracted
+   data. For the tested 3.48 GB XISO allow about 7.1 GB total on the card.
+   FAT32 accepts the tested XISO. Images larger than its single-file limit
+   must first be supplied as extracted files or a compatible smaller XISO.
+3. Copy the supplied switch folder to the ROOT of your microSD card.
+   Alternatively copy kungfuchaos into the SD card's existing switch folder.
+   Merge folders. The finished paths are:
+     /switch/kungfuchaos/kfc.nro
+     /switch/kungfuchaos/kfc-gpu.env
+     /switch/kungfuchaos/game/your-disc.iso   (or the extracted files)
+4. On a Switch running Atmosphere, hold R while opening a game from HOME.
+   Keep holding R through user selection until the Homebrew Menu opens.
+   Launch Kung Fu Chaos (the app may be labelled "runtime diagnostic").
+   First ISO launch shows import progress while verifying each file. Let it
+   finish. The game then opens automatically. Later launches use game/imported/.
+   After a successful launch you may move the ISO off the card. Keep imported/.
+   After an interrupted import, leave the ISO in place and launch again.
+   A forwarder can target /switch/kungfuchaos/kfc.nro in application mode.
+
+SUPPORTED COPY
+Original Xbox Kung Fu Chaos, tested USA/Asia retail dump (English, French,
+German), title ID 4D530031. The exact revision is identified by default.xbe:
+  Size:   3,653,632 bytes
+  SHA256: ebdd732d77ee72058cbf69fbcc2b9426286e4a1f3a7c50a9fb19a1b5b8b95635
+For an already extracted copy, check with "shasum -a 256 default.xbe"
+on macOS or "Get-FileHash default.xbe" in Windows PowerShell.
+
+CONTROLS | HANDHELD, PAIRED JOY-CON OR PRO CONTROLLER
+  Left stick   Move                   B            Jump (Xbox A)
+  A            Grab (Xbox B)          Y            Punch (Xbox X)
+  X            Kick (Xbox Y)          R            Spin / running attack
+  L            Heavy attack           ZL / ZR      Xbox left / right triggers
+  Plus         Start / pause          Minus        Xbox Back
+  The game displays Xbox button prompts. For an Xbox A prompt, press Switch B.
+
+ONE SIDEWAYS JOY-CON | HOLD WITH SL AND SR ON TOP
+  Move with the stick. Click the stick for spin / running attack.
+  Right face = jump; bottom = grab; top = punch; left = kick.
+  Right + bottom together = heavy attack. SL / SR = Xbox LT / RT.
+  Start is Minus on a left Joy-Con or Plus on a right Joy-Con.
+
+LOCAL MULTIPLAYER
+  At Battle Game character select, connect up to four players. The Switch
+  pairing screen opens automatically when fewer than two pads are connected.
+  To reopen it, hold stick-click and press Start (Plus, or Minus on a single
+  left Joy-Con). Register paired/full pads with L + R, or each sideways
+  Joy-Con with SL + SR. Confirm the order, then join in the game.
+
+CPU BOOST | MAIN MENU SHORTCUT
+  On player one's controller, hold ZL + ZR and press Plus. Release all
+  three buttons. Press A to switch boost on/off and B to close the panel.
+  On a sideways Joy-Con, hold SL + SR and press Start. Release them.
+  Right Joy-Con: X toggles, A closes. Left Joy-Con: Down toggles, Left closes.
+  The panel shows the CPU clock. Boost requests 1785 MHz. Turning it off
+  restores the previous clock. This kit starts at the system clock. For
+  boost at every launch, set RECOMP_NX_CPU_BOOST=1 in kfc-gpu.env.
+  Changes made in the panel last for this session. Pause first if you open
+  the panel during a match, since the overlay itself leaves play running.
+
+UPDATING AND TROUBLESHOOTING
+  Existing install: replace just kfc.nro to keep your settings. Keep game/,
+  hdd/ (saves) and shader caches. The port creates its other runtime files.
+  If setup stops, check the image revision, available SD space and path
+  in step 3. Keep your ISO and relaunch to resume verified files.
+  For a crash, copy runtime.log and runtime-errors.log from the port folder
+  before the next launch, and record the level and what happened. One
+  mid-level crash was reported on Gigantic Crack. Its cause is unresolved.
+
+CREDITS
+  Original game by Just Add Monsters, published by Microsoft Game Studios.
+  Xbox recompilation by maxiumpro, based on xboxrecomp. Switch runtime
+  incorporates work from NFSU2-SW and SCDA-NX. See licenses/ for notices.

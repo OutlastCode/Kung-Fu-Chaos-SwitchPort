@@ -1,0 +1,35 @@
+# User-supplied retail game data (never committed)
+game/
+*.iso
+*.xiso
+*.xbe
+
+# Build outputs and release packages
+build/
+build-*/
+package/
+switch_sd/
+*.nro
+*.elf
+*.map
+*.nacp
+*.zip
+*.obj
+*.exe
+*.dll
+*.lib
+*.pdb
+
+# Runtime state, saves, shader caches, logs, profiler captures
+hdd/
+shadercache/
+gl-progcache-*.bin
+kfc-profile.bin
+*.log
+*.wav
+
+# Python / OS metadata
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

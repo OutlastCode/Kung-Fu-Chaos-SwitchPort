@@ -1,0 +1,40 @@
+{
+  "base": {
+    "url": "https://github.com/maxiumpro/kungfuchaos-recomp.git",
+    "commit": "a096668391938cd1a88a0eebd91fd2457a56d239"
+  },
+  "kfc-runtime": {
+    "url": "https://github.com/maxiumpro/xboxrecomp.git",
+    "commit": "c753579e9e66bcbc39fab20462f7d4a9aa5561a9"
+  },
+  "tools": {
+    "url": "https://github.com/sp00nznet/xboxrecomp.git",
+    "commit": "343b6d8901723b37ce568b2418c5df4e1fe1d223"
+  },
+  "nfsu2-switch-reference": {
+    "url": "https://github.com/antoxa2584x/nfsu2-sw.git",
+    "commit": "d3bbc3094f8e1ad3b34593eabd431f7d251b14cb"
+  },
+  "scda-reference": {
+    "url": "https://github.com/itouchdennis/scda-nx.git",
+    "commit": "1eec1249cfae284c9b169f1f15eb60045bc1c955"
+  },
+  "wotw-reference": {
+    "url": "https://github.com/JohnJames29/WOTW-NX.git",
+    "commit": "a244f12bb9e7d8b371c0a0ac94bae129bce5b5a7"
+  },
+  "halo-reference": {
+    "url": "https://github.com/thelinkin3000/SlipstreamCE.git",
+    "commit": "f8dbc4411a7b5374638477d83f8a0b9cefdd8acf"
+  },
+  "nfsu1-switch-reference": {
+    "url": "https://github.com/antoxa2584x/nfsu1-sw.git",
+    "commit": "d597e08f88e3f415eb44366b22e75054f2dfd15d"
+  },
+  "author-tested-disassembler": {
+    "url": "https://github.com/sp00nznet/xboxrecomp.git",
+    "commit": "f0f8a461496a4f23d9b0aeaa284b8d70ba7ab82b",
+    "path": "third_party/xboxrecomp-tools-tested",
+    "status": "comparison pending; not yet selected as default"
+  }
+}

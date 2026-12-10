@@ -1,0 +1,26 @@
+[
+  {
+    "package": "switch-sdl2",
+    "sha256": "395b2fe3cd7fed9d3edc443a35cd40d2b7e8dce8730a5acffc8fb9a85b52c031",
+    "official_database_sha256_matches": true,
+    "filename": "switch-sdl2-2.28.5-4-any.pkg.tar.zst",
+    "official_url": "https://pkg.devkitpro.org/packages/switch-sdl2-2.28.5-4-any.pkg.tar.zst",
+    "archive_url": "https://wii.leseratte10.de/devkitPro/switch/sdl2/switch-sdl2-2.28.5-4-any.pkg.tar.zst"
+  },
+  {
+    "package": "switch-mesa",
+    "sha256": "78328415d06bff75af07091243844ded5a63dc4d4520d2c708787b8d80ad386d",
+    "official_database_sha256_matches": true,
+    "filename": "switch-mesa-20.1.0-5-any.pkg.tar.zst",
+    "official_url": "https://pkg.devkitpro.org/packages/switch-mesa-20.1.0-5-any.pkg.tar.zst",
+    "archive_url": "https://wii.leseratte10.de/devkitPro/switch/switch-mesa-20.1.0-5-any.pkg.tar.zst"
+  },
+  {
+    "package": "switch-libdrm_nouveau",
+    "sha256": "c587c9c3114ad0b49e8b39c2f2c5238fc5c17bca1be1139996a10fce6c3026d8",
+    "official_database_sha256_matches": true,
+    "filename": "switch-libdrm_nouveau-1.0.1-2-any.pkg.tar.xz",
+    "official_url": "https://pkg.devkitpro.org/packages/switch-libdrm_nouveau-1.0.1-2-any.pkg.tar.xz",
+    "archive_url": "https://wii.leseratte10.de/devkitPro/switch/switch-libdrm_nouveau-1.0.1-2-any.pkg.tar.xz"
+  }
+]
